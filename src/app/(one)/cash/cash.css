@@ -1,0 +1,32 @@
+/* The cash forecast's own rules, after ws-house.css and one.css. Tokens only. */
+.chart .cash-floor{stroke:var(--coral);stroke-width:1.6;stroke-dasharray:6 5}
+.chart .cash-floor-l{fill:var(--coralDark);font-size:11px;font-weight:700;font-family:var(--font)}
+.chart .cash-low{fill:#fff;stroke:var(--coralDark);stroke-width:3}
+.chart .cash-net{fill:var(--wsblue);opacity:.45}
+.chart .cash-net.neg{fill:var(--coral);opacity:.4}
+.legend i.floor{background:repeating-linear-gradient(90deg,var(--coral) 0 6px,transparent 6px 10px)}
+.legend i.net{background:var(--wsblue);opacity:.6;height:8px;width:8px;border-radius:2px}
+.levers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto auto;gap:9px 11px;align-items:end}
+.levers label{font-size:11.5px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.levers select,.levers input,.levers .btn{height:34px}
+@media(max-width:900px){.levers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cashgrid th:first-child,.cashgrid td:first-child{position:sticky;left:0;background:#fff;z-index:1;min-width:190px}
+.cashgrid thead th:first-child{background:var(--mid)}
+.cashgrid td.n,.cashgrid th.n{min-width:92px}
+.cashgrid tr.in td:first-child{color:var(--greenT)}
+.cashgrid td.low{background:var(--badbg);font-weight:700;color:var(--redT)}
+.cashgrid th.low{background:var(--coralDark)}
+.cashgrid tr.total td:first-child{background:var(--tint)}
+.weekdet{border-top:1px solid var(--grey)}
+.weekdet summary{display:flex;gap:12px;align-items:center;padding:11px 18px;cursor:pointer;list-style:none;font-size:13px}
+.weekdet summary::-webkit-details-marker{display:none}
+.weekdet summary::before{content:"›";color:var(--wsblue);font-size:16px;transition:transform .15s}
+.weekdet[open] summary::before{transform:rotate(90deg)}
+.weekdet summary b{color:var(--navy)}
+.weekdet summary .sp{flex:1}
+.weekdet .lines{padding:0 18px 12px 44px}
+.weekdet .lines div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed var(--grey);font-size:12.5px}
+.weekdet .lines div span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.causes{list-style:none;margin:8px 0 0;padding:0}
+.causes li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--badline)}
+.causes li:last-child{border-bottom:0}
