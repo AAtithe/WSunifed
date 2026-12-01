@@ -37,8 +37,12 @@ describe("Autonomous AP", () => {
 });
 
 describe("Signal", () => {
-  it("keeps minor units as they come", () => {
-    expect(mapBooks({ entity: "HBR", through: "2026-10-31" }, { connections: [{ name: "Main", bank: "Barclays", balance: 31_284_510 }] })).toEqual({ lockedThrough: "2026-10-31", cash: [{ account: "Main", bank: "Barclays", balance: 31_284_510 }] });
+  it("takes each account's balance from its newest line, in minor units", () => {
+    const bank = {
+      accounts: [{ id: "a1", name: "Main", bank: "Barclays" }, { id: "a2", name: "New, no lines yet" }],
+      lines: [{ account_id: "a1", date: "2026-11-27", balance: 31_000_000 }, { account_id: "a1", date: "2026-11-29", balance: 31_284_510 }],
+    };
+    expect(mapBooks({ entity: "HBR", through: "2026-10-31" }, bank)).toEqual({ lockedThrough: "2026-10-31", cash: [{ account: "Main", bank: "Barclays", balance: 31_284_510 }] });
   });
   it("maps the nine VAT boxes", () => {
     const v = mapVat({ id: "v1", period: "Q3", due: "2026-12-07", status: "prepared", boxes: { box1: 100, box3: 100, box4: 40, box5: 60 } });

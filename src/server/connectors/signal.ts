@@ -9,12 +9,23 @@ import { productFetch } from "./http";
 // hands the director to Signal's own screen until token exchange carries the second factor).
 
 export interface SignalLock { entity: string; through: string | null; requests?: { id: string; status: string }[] }
-export interface SignalBank { connections?: { name: string; bank: string; balance: number }[] }
+// /api/bank carries accounts, connections and lines. A balance lives on a line (the
+// running balance the bank sent), not on the account, so an account's balance is its
+// newest line's. Signal adding a balance per account would make this one read.
+export interface SignalBank {
+  accounts?: { id: string; name: string; bank?: string }[];
+  lines?: { account_id: string; date: string; balance?: number | null; line_key?: string }[];
+}
 
 export function mapBooks(lock: SignalLock, bank: SignalBank): Pick<Books, "lockedThrough" | "cash"> {
   return {
     lockedThrough: lock.through ?? "",
-    cash: (bank.connections ?? []).map((c) => ({ account: c.name, bank: c.bank, balance: Math.round(c.balance) })),
+    cash: (bank.accounts ?? []).flatMap((a) => {
+      const newest = (bank.lines ?? []).filter((l) => l.account_id === a.id && typeof l.balance === "number")
+        .sort((x, y) => y.date.localeCompare(x.date))[0];
+      // An account with no balanced line yet is left out rather than shown as nought.
+      return newest ? [{ account: a.name, bank: a.bank ?? "", balance: Math.round(newest.balance!) }] : [];
+    }),
   };
 }
 

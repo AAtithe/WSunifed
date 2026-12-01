@@ -57,6 +57,7 @@ These change other products, each of which has its own rules (WS Insights: pull 
 - [ ] TeamPay: a service credential (or token exchange) for WS One to read pay runs and send approvals as the client
 - [ ] Autonomous AP: an OAuth client for WS One on its existing OAuth 2.1 server; read bills, approvals, cash outlook; send decisions
 - [ ] Signal: an API key of kind `api` with `ledger.read` per client; lock, close, bank, tax, statutory, workpaper requests
+- [ ] Signal: a balance per bank account on `/api/bank` (today only lines carry one; WS One reads each account's newest line meanwhile). `/api/cash` is till cash-ups, not a cash position, so the forecast uses `/api/bank`
 - [ ] WS Insights: an MCP OAuth token for WS One; weekly, KPIs, site, daily dish, DishIQ, budgets, forecasting, board pack
 - [ ] core: notifications per user (its `user_id` is not checked against the caller today, so WS One must not pass it through until fixed)
 - [ ] Benchmarks: a consent clause in the engagement letter before any client's figures join the peer set

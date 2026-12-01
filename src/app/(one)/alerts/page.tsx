@@ -19,6 +19,7 @@ async function acknowledge(form: FormData) {
   "use server";
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.side === "WS") redirect("/alerts?error=" + encodeURIComponent("Staff see the client's alerts here; acknowledging them is the client's."));
   const id = String(form.get("id") ?? "");
   const p = await getPortal(user);
   const a = (await alertsFor(user, p)).alerts.find((x) => x.id === id);
