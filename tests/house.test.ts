@@ -17,3 +17,10 @@ describe("house style", () => {
     expect(readdirSync("public/brand")).toEqual(expect.arrayContaining(["ws-wordmark.svg", "ws-wordmark-reversed.svg", "ws-monogram.svg", "ws-monogram-reversed.svg", "ws-icon-256.png"]));
   });
 });
+
+describe("WS One's own database", () => {
+  it("is never the shared DATABASE_URL", () => {
+    const src = readFileSync("src/server/store/index.ts", "utf8") + readFileSync("db/migrate.ts", "utf8");
+    expect(src).not.toMatch(/process\.env\.DATABASE_URL\b/);
+  });
+});

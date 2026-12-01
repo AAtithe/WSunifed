@@ -3,6 +3,7 @@ import { Lines, From, Panel, More, Icon } from "@/components/Bits";
 import { LineChart, Spark } from "@/components/Charts";
 import { requireUser } from "@/server/auth";
 import { actionsFor, getPortal } from "@/server/portal";
+import { featureActions } from "@/server/features/registry";
 import { compact, date, dayNum, delta, dueWords, money, monthShort, pct, signed, TODAY, daysUntil, day } from "@/lib/format";
 
 export const metadata = { title: "Today" };
@@ -10,13 +11,14 @@ export const metadata = { title: "Today" };
 // The group's budgeted margin and labour targets for the year (WS Insights budget).
 const GP_BUDGET = 71.0;
 
-const ICON = { teampay: "pay", autoap: "bills", signal: "books", insights: "chart", wsop: "chat" } as const;
+const ICON: Record<string, string> = { teampay: "pay", autoap: "bills", signal: "books", insights: "chart", wsop: "chat" };
 
 export default async function Today({ searchParams }: { searchParams: Promise<{ closed?: string }> }) {
   const user = await requireUser();
   const p = await getPortal(user);
   const { closed } = await searchParams;
-  const acts = actionsFor(user, p);
+  const order = { now: 0, soon: 1, later: 2 } as const;
+  const acts = [...actionsFor(user, p), ...(await featureActions(user, p))].sort((a, b) => order[a.urgency] - order[b.urgency] || (a.due ?? "9").localeCompare(b.due ?? "9"));
   const perf = p.performance;
   const t = perf.trend;
   const last = t[t.length - 1], prev = t[t.length - 2];

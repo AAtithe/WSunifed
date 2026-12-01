@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { parseKeys, safeNext, SsoError, verifyAssertion } from "@/lib/wsop-sso";
 import { startStaffSession } from "@/server/auth";
-import { spend } from "@/server/session";
+import { store } from "@/server/store";
 
 const SSO_COOKIE = "wsone_sso";
 
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   try {
     const claims = verifyAssertion(String(form?.get("assertion") ?? ""), { keys: parseKeys(process.env.WSOP_SSO_KEYS), nonce });
-    if (!spend("sso:" + claims.jti, claims.expiresAt.getTime())) throw new SsoError("That sign-on statement has already been used. Start again.");
+    if (!(await store().spend("sso:" + claims.jti, claims.expiresAt.getTime()))) throw new SsoError("That sign-on statement has already been used. Start again.");
     await startStaffSession(claims);
     const res = NextResponse.redirect(new URL(next, req.url), { status: 303 });
     res.cookies.set(SSO_COOKIE, "", { path: "/sso/wsop", maxAge: 0, secure: true, sameSite: "none", httpOnly: true });

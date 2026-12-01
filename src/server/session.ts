@@ -37,15 +37,3 @@ export function unseal<T>(token: string | undefined | null): T | null {
 
 export const newId = (bytes = 18) => randomBytes(bytes).toString("base64url");
 
-// Single-use references (sign-in links, WSOP statements). Held in memory for this
-// instance: correct on one server and in development. On Vercel with several
-// instances this moves to Postgres (a table keyed by the reference with its expiry),
-// the same way the deal room records ssoJti.
-const spent = new Map<string, number>();
-export function spend(ref: string, expiresAt: number): boolean {
-  const now = Date.now();
-  for (const [k, exp] of spent) if (exp < now) spent.delete(k);
-  if (spent.has(ref)) return false;
-  spent.set(ref, expiresAt);
-  return true;
-}

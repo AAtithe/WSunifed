@@ -3,18 +3,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "./Icon";
+import { switchOrg } from "@/app/(one)/actions";
 
 export interface NavItem { href: string; label: string; icon: string; badge?: number; group: string; product?: string }
 export interface Jump { label: string; href: string; group: string }
 
-export function Shell({ nav, jumps, org, sites, user, demo, children }: {
-  nav: NavItem[]; jumps: Jump[]; org: string; sites: string; demo: boolean;
+export function Shell({ nav, jumps, org, orgId, orgs, sites, user, demo, children }: {
+  nav: NavItem[]; jumps: Jump[]; org: string; orgId: string; orgs: { id: string; name: string; role: string }[]; sites: string; demo: boolean;
   user: { name: string; initials: string; role: string; side: "CLIENT" | "WS" }; children: React.ReactNode;
 }) {
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [orgMenu, setOrgMenu] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -44,12 +46,24 @@ export function Shell({ nav, jumps, org, sites, user, demo, children }: {
           <img src="/brand/ws-monogram-reversed.svg" alt="Williams, Stanley & Co" />
           <span className="one">One</span>
         </div>
-        <div className="org">
-          <div className="av">{org.split(/\s+/).filter((w) => /[A-Z]/.test(w[0])).map((w) => w[0]).slice(0, 2).join("")}</div>
-          <div style={{ minWidth: 0 }}>
-            <div className="nm">{org}</div>
-            <div className="sb">{sites}</div>
-          </div>
+        <div className="org-wrap">
+          <button className="org" onClick={() => orgs.length > 1 && setOrgMenu((v) => !v)} aria-expanded={orgMenu} aria-label={orgs.length > 1 ? "Switch group" : org} disabled={orgs.length < 2}>
+            <div className="av">{org.split(/\s+/).filter((w) => /[A-Z]/.test(w[0])).map((w) => w[0]).slice(0, 2).join("")}</div>
+            <div style={{ minWidth: 0, textAlign: "left" }}>
+              <div className="nm">{org}</div>
+              <div className="sb">{sites}{orgs.length > 1 ? ` · ${orgs.length} groups` : ""}</div>
+            </div>
+            {orgs.length > 1 && <Icon name="switch" className="sw" />}
+          </button>
+          {orgMenu && (
+            <div className="org-menu" role="menu">
+              {orgs.map((o) => (
+                <button key={o.id} role="menuitem" className={o.id === orgId ? "on" : ""} onClick={async () => { setOrgMenu(false); if (o.id !== orgId) { await switchOrg(o.id); router.refresh(); router.push("/"); } }}>
+                  <b>{o.name}</b><span>{o.role}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <nav className="nav">
           {groups.map((g) => (
@@ -79,8 +93,8 @@ export function Shell({ nav, jumps, org, sites, user, demo, children }: {
           <button className="search" onClick={() => setPalette(true)} aria-label="Search and jump to">
             <Icon name="search" /><span className="lbl">Search, or jump to</span><span className="kbd">Ctrl K</span>
           </button>
-          <Link href="/requests" className="iconbtn" aria-label="Messages from your team"><Icon name="bell" /><span className="dot" /></Link>
-          <a className="acctbtn" href="/settings"><span className="acctav">{user.initials}</span><span className="acctname">{user.name.split(" ")[0]}</span></a>
+          <Link href="/alerts" className="iconbtn" aria-label="Alerts"><Icon name="bell" />{nav.find((n) => n.href === "/alerts")?.badge ? <span className="dot" /> : null}</Link>
+          <a className="acctbtn" href="/security"><span className="acctav">{user.initials}</span><span className="acctname">{user.name.split(" ")[0]}</span></a>
         </div>
         {demo && <div className="demo-band">Demonstration figures. Each area switches to your live numbers when its product is connected.</div>}
         {children}

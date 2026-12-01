@@ -18,6 +18,17 @@ const P: Record<string, string> = {
   arrow: "M5 12h14M13 6l6 6-6 6",
   spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
   out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
+  pulse: "M3 12h4l2-6 4 12 2-6h6",
+  "menu-dish": "M4 15a8 8 0 0 1 16 0zM2 18h20M12 4v3",
+  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01",
+  build: "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6",
+  present: "M3 4h18M5 4v11h14V4M12 15v5M8 21l4-1 4 1",
+  compare: "M6 20V10M12 20V4M18 20v-8M3 20h18",
+  handshake: "M3 11l4-4 5 4 5-4 4 4M7 7l-4 4 6 6 3-2 3 2 6-6-4-4M9 13l2 2",
+  upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  alert: "M12 3 2 20h20zM12 10v4M12 17h.01",
+  plus: "M12 5v14M5 12h14",
+  switch: "M7 7h12l-3-3M17 17H5l3 3",
 };
 
 export function Icon({ name, className }: { name: keyof typeof P | string; className?: string }) {
