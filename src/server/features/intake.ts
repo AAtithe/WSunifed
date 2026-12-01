@@ -14,7 +14,9 @@ import type { Feature } from "./types";
 // through their own link, all go into Autonomous AP's intake pipeline (when connected) and
 // come back as bills to approve. In demonstration mode they are kept here, queued.
 
-export const UPLOAD_LIMIT = 15 * 1024 * 1024;
+// Vercel takes request bodies up to about 4.5 MB. Larger files need a direct upload to
+// storage (TODO.md), so the limit says 4 MB rather than failing at the platform.
+export const UPLOAD_LIMIT = 4 * 1024 * 1024;
 
 const KINDS = {
   pdf: { types: ["application/pdf"], ext: ["pdf"], label: "PDF" },
@@ -44,7 +46,7 @@ export function checkFile(f: { name: string; size: number; bytes: Buffer }, purp
   const allowed = ALLOWED[purpose];
   const words = allowed.map((k) => KINDS[k].label).join(purpose === "bill" ? " or " : ", ");
   if (!f.size) return "That file is empty.";
-  if (f.size > UPLOAD_LIMIT) return `That file is ${(f.size / 1048576).toFixed(1)} MB. The limit is 15 MB.`;
+  if (f.size > UPLOAD_LIMIT) return `That file is ${(f.size / 1048576).toFixed(1)} MB. The limit is 4 MB.`;
   const ext = f.name.toLowerCase().split(".").pop() ?? "";
   const kind = sniff(f.bytes);
   if (!kind || !allowed.includes(kind) || !(KINDS[kind].ext as readonly string[]).includes(ext)) return `Send ${words}. That file is not one.`;

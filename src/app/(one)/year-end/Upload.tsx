@@ -13,7 +13,7 @@ export function Upload({ action, fields = {}, accept, label, compact = false }: 
 
   async function send(file: File | undefined) {
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) { flash(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 15 MB.`, false); return; }
+    if (file.size > 4 * 1024 * 1024) { flash(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 4 MB.`, false); return; }
     setBusy(true);
     const body = new FormData();
     body.append("file", file);
@@ -37,7 +37,7 @@ export function Upload({ action, fields = {}, accept, label, compact = false }: 
       onDrop={(e) => { e.preventDefault(); setOver(false); send(e.dataTransfer.files[0]); }}>
       <input ref={input} type="file" accept={accept} hidden onChange={(e) => send(e.target.files?.[0])} />
       <div className="drop-t">{busy ? "Uploading..." : "Drop a bill here"}</div>
-      <div className="cap" style={{ margin: "2px 0 10px" }}>A PDF or a photo, up to 15 MB</div>
+      <div className="cap" style={{ margin: "2px 0 10px" }}>A PDF or a photo, up to 4 MB</div>
       <button className="btn primary" disabled={busy} onClick={() => input.current?.click()}>{label}</button>
     </div>
   );

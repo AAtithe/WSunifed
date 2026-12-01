@@ -61,4 +61,5 @@ These change other products, each of which has its own rules (WS Insights: pull 
 - [ ] WS Insights: an MCP OAuth token for WS One; weekly, KPIs, site, daily dish, DishIQ, budgets, forecasting, board pack
 - [ ] core: notifications per user (its `user_id` is not checked against the caller today, so WS One must not pass it through until fixed)
 - [ ] Benchmarks: a consent clause in the engagement letter before any client's figures join the peer set
+- [ ] Uploads above 4 MB: direct upload to storage (Vercel Blob or S3, signed), since Vercel takes request bodies up to about 4.5 MB
 - [ ] Email sending domain for the briefing (Resend or SendGrid) and its DNS records

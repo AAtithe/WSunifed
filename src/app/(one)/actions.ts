@@ -9,6 +9,9 @@ import { decisionKind } from "@/server/features/registry";
 import { decideBillLive } from "@/server/connectors/autoap";
 import { sendPayRunDecision } from "@/server/connectors/teampay";
 import { ConnectorError } from "@/server/connectors/http";
+import { sendDirectorApproval } from "@/server/connectors/statutory";
+import { sendBoardPackApproval } from "@/server/connectors/boardpack";
+import { orgSpec } from "@/server/orgs";
 
 type Decision = "approved" | "rejected" | "on_hold" | "signed" | "answered";
 
@@ -59,7 +62,12 @@ export async function decide(target: string, decision: Decision, note?: string):
         const run = p.payroll.runs.find((r) => r.id === id);
         if (!run?.approvalRequestId) return { ok: false, error: "TeamPay has not opened an approval for this pay run yet." };
         await sendPayRunDecision(run.approvalRequestId, decision === "approved" ? "approve" : "reject", note);
-      } else return { ok: false, error: "This decision is made in the product itself until WS One can send it there. Use Open from this screen." };
+      } else if (kind === "accounts" || kind === "ct600") {
+        // The figures' fingerprint travels with the approval, so Signal can refuse one
+        // given over figures that have since moved.
+        await sendDirectorApproval(orgSpec(user.orgId)!.refs, kind, (note ?? "").replace(/^figures:/, ""));
+      } else if (kind === "boardpack") await sendBoardPackApproval(id);
+      else return { ok: false, error: "This decision is made in the product itself until WS One can send it there. Use Open from this screen." };
     } catch (e) {
       return { ok: false, error: e instanceof ConnectorError ? `The product did not take it: ${e.message}` : "The product did not take it." };
     }
