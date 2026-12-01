@@ -1,5 +1,38 @@
 import "server-only";
+import { cache } from "react";
+import type { CurrentUser } from "../auth";
+import { ConnectorError } from "../connectors/http";
+import { liveMenu } from "../connectors/dishiq";
+import { orgSpec } from "../orgs";
+import { isLive } from "../portal/products";
+import { AS_AT } from "../portal/demo";
+import { buildMenu, engineer, type Menu } from "./menu-data";
 import type { Feature } from "./types";
 
-// Built in its own pass; see TODO.md.
-export const feature: Feature = { key: "menu" };
+// Menu and margin for this person: the four weeks to yesterday, for their sites, one site
+// when asked. Live from WS Insights' DishIQ when connected.
+export const getMenu = cache(async (user: CurrentUser, site: string | null): Promise<Menu> => {
+  const spec = orgSpec(user.orgId);
+  if (!spec) throw new Error("Unknown group");
+  const ids = spec.sites.map((s) => s.id).filter((id) => !user.sites || user.sites.includes(id));
+  const only = site && ids.includes(site) ? site : null;
+  const demo = buildMenu(spec, ids, AS_AT, only);
+  if (!isLive("insights")) return demo;
+  const asAt = new Date().toISOString();
+  try {
+    const live = await liveMenu(spec.refs, only ? [only] : ids, "2026-11-02", "2026-11-29");
+    const e = engineer(live.dishes);
+    return { ...demo, ...e, discounts: live.discounts.filter((d) => ids.includes(d.siteId)), sales: 0, source: { product: "insights", live: true, asAt } };
+  } catch (err) {
+    return { ...demo, dishes: [], discounts: [], source: { product: "insights", live: true, asAt, error: err instanceof ConnectorError ? err.message : "Could not be read." } };
+  }
+});
+
+export const feature: Feature = {
+  key: "menu",
+  async jumps(user) {
+    if (!user.caps.has("menu")) return [];
+    const m = await getMenu(user, null);
+    return m.dishes.map((d) => ({ label: d.name, href: "/menu#" + d.id, group: "Dish" }));
+  },
+};

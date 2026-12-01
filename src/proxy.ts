@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // Anyone without a session cookie goes to sign-in. The cookie's signature and the
 // person's access are checked on the server for every page (requireUser); this only
 // saves a round trip for the obvious case.
-const OPEN = ["/login", "/auth/", "/sso/", "/logout", "/brand/", "/_next/", "/favicon"];
+const OPEN = ["/login", "/auth/", "/sso/", "/logout", "/brand/", "/_next/", "/favicon", "/approve/", "/api/cron/"];
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;

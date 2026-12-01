@@ -280,3 +280,4 @@
 .codes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:12px}
 .codes code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;text-align:center;font-size:13px}
 @media(max-width:600px){.enrol{grid-template-columns:1fr}}
+@media(max-width:900px){.askbox-wrap{display:none}}

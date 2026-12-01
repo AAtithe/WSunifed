@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "./Icon";
+import { AskBox } from "./AskBox";
 import { switchOrg } from "@/app/(one)/actions";
 
 export interface NavItem { href: string; label: string; icon: string; badge?: number; group: string; product?: string }
@@ -90,6 +91,7 @@ export function Shell({ nav, jumps, org, orgId, orgs, sites, user, demo, childre
           <button className="iconbtn menu-toggle" onClick={() => setOpen(true)} aria-label="Open the menu"><Icon name="menu" /></button>
           <div className="crumb"><span className="org-n">{org} <span aria-hidden="true">/</span> </span><b>{current?.label ?? "Today"}</b></div>
           <div className="tb-spacer" />
+          {nav.some((n) => n.href === "/ask") && <span className="askbox-wrap"><AskBox /></span>}
           <button className="search" onClick={() => setPalette(true)} aria-label="Search and jump to">
             <Icon name="search" /><span className="lbl">Search, or jump to</span><span className="kbd">Ctrl K</span>
           </button>

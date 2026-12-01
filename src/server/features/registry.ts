@@ -40,6 +40,7 @@ export const MODULES: ModuleEntry[] = [
   { href: "/year-end", label: "Year end", icon: "sign", group: "Plan and report", cap: "yearend", feature: "yearend" },
   { href: "/benchmarks", label: "Benchmarks", icon: "compare", group: "Plan and report", cap: "benchmarks", feature: "benchmarks" },
   { href: "/alerts", label: "Alerts", icon: "bell", group: "Your firm", cap: null, feature: "alerts" },
+  { href: "/briefing", label: "Monday briefing", icon: "docs", group: "Your firm", cap: null, feature: "briefing" },
   { href: "/documents", label: "Documents", icon: "docs", group: "Your firm", cap: "documents" },
   { href: "/requests", label: "Messages", icon: "chat", group: "Your firm", cap: "requests", feature: "messages" },
   { href: "/engagement", label: "Your engagement", icon: "handshake", group: "Your firm", cap: "engagement", feature: "engagement" },
