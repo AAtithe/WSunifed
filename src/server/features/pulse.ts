@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { CurrentUser } from "../auth";
 import { ConnectorError } from "../connectors/http";
 import { liveDailyBySite } from "../connectors/dailydish";
-import { orgSpec } from "../orgs";
+import { MissingSiteRef, orgSpec, productSiteId } from "../orgs";
 import { isLive } from "../portal/products";
 import { AS_AT } from "../portal/demo";
 import { buildPulse, PULSE_DAYS, type Pulse } from "./pulse-data";
@@ -22,10 +22,10 @@ export const getPulse = cache(async (user: CurrentUser): Promise<Pulse> => {
   if (!isLive("insights")) return demo;
   const asAt = new Date().toISOString();
   try {
-    const sites = await Promise.all(demo.sites.map(async (s) => ({ ...s, days: await liveDailyBySite(spec.refs, s.siteId, PULSE_DAYS[0], PULSE_DAYS[6]), reviews: null, mysteryDiner: null })));
+    const sites = await Promise.all(demo.sites.map(async (s) => ({ ...s, days: await liveDailyBySite(spec.refs, productSiteId(spec, s.siteId, "insights"), PULSE_DAYS[0], PULSE_DAYS[6]), reviews: null, mysteryDiner: null })));
     return { ...demo, sites, source: { product: "insights", live: true, asAt } };
   } catch (e) {
-    return { ...demo, sites: [], source: { product: "insights", live: true, asAt, error: e instanceof ConnectorError ? e.message : "Could not be read." } };
+    return { ...demo, sites: [], source: { product: "insights", live: true, asAt, error: e instanceof ConnectorError || e instanceof MissingSiteRef ? e.message : "Could not be read." } };
   }
 });
 

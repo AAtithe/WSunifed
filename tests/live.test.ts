@@ -25,3 +25,15 @@ describe("a live product", () => {
     expect(p.bills.items).toEqual([]);
   });
 });
+
+describe("a live product without site ids", () => {
+  it("says which site is not set up rather than reading the wrong one", async () => {
+    process.env.TEAMPAY_API_URL = "https://tp.test"; process.env.TEAMPAY_API_TOKEN = "t";
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: URL) => { calls.push(String(url)); return new Response(JSON.stringify({ items: [] }), { status: 200 }); }));
+    const p = await loadPortal(orgSpec("hvg")!);
+    expect(p.payroll.source.error).toMatch(/Shoreditch has no teampay site id/);
+    expect(calls.some((c) => c.includes("/tronc/sites/sho"))).toBe(false);
+    delete process.env.TEAMPAY_API_URL; delete process.env.TEAMPAY_API_TOKEN;
+  });
+});

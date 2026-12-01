@@ -10,6 +10,8 @@ export const metadata = { title: "Today" };
 
 // The group's budgeted margin and labour targets for the year (WS Insights budget).
 const GP_BUDGET = 71.0;
+// The most urgent few are shown; the rest fold away, so the list stays one you can act on.
+const SHOW = 6;
 
 const ICON: Record<string, string> = { teampay: "pay", autoap: "bills", signal: "books", insights: "chart", wsop: "chat" };
 
@@ -78,7 +80,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
               right={acts.length ? <span className="pill Atrisk">{acts.length} waiting</span> : <span className="pill Done">All clear</span>}>
               {acts.length ? (
                 <ul className="acts">
-                  {acts.map((a) => (
+                  {acts.slice(0, SHOW).map((a) => (
                     <li key={a.id}>
                       <Link href={a.href} className={"act " + a.urgency}>
                         <span className="ic"><Icon name={ICON[a.product]} /></span>
@@ -91,6 +93,25 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                       </Link>
                     </li>
                   ))}
+                  {acts.length > SHOW && (
+                    <li>
+                      <details className="more-acts">
+                        <summary>{acts.length - SHOW} more, less urgent</summary>
+                        <ul className="acts">
+                          {acts.slice(SHOW).map((a) => (
+                            <li key={a.id}>
+                              <Link href={a.href} className={"act " + a.urgency}>
+                                <span className="ic"><Icon name={ICON[a.product]} /></span>
+                                <span style={{ minWidth: 0 }}><div className="t">{a.title}</div><div className="s">{a.detail}</div></span>
+                                <span className="r"><div className="amt">{a.amount !== null ? money(a.amount) : ""}</div><div className="due">{dueWords(a.due, TODAY)}</div></span>
+                                <span className="go" aria-hidden="true">›</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  )}
                 </ul>
               ) : (
                 <div className="allclear"><b>Nothing is waiting on you.</b>We will tell you here the moment something is.</div>

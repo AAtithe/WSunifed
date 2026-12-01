@@ -59,7 +59,7 @@ export const feature: Feature = {
     if (l && user.caps.has("people.manage") && !(await decisionsFor(user.orgId)).get("engagement:" + l.id))
       out.push({ id: "engagement:" + l.id, product: "wsop" as const, title: `Sign your ${l.title.toLowerCase()}`, detail: `From ${l.effectiveFrom.slice(0, 4)}: ${l.changes.length} changes to read first`, amount: null, due: l.signBy, href: "/engagement#letter", urgency: daysUntil(l.signBy, TODAY) <= 21 ? ("soon" as const) : ("later" as const) });
     const pack = await packToRate(user);
-    if (pack) out.push({ id: "rate:" + pack.key, product: "wsop" as const, title: `How was the ${pack.title.toLowerCase()}?`, detail: "One tap. Your client director sees every rating.", amount: null, due: null, href: "/engagement#rate", urgency: "later" as const });
+    if (pack) out.push({ id: "rate:" + pack.key, product: "wsop" as const, title: `How was your ${pack.title}?`, detail: "One tap. Your client director sees every rating.", amount: null, due: null, href: "/engagement#rate", urgency: "later" as const });
     return out;
   },
   async badge(user) {

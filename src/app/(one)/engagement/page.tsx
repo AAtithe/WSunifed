@@ -28,7 +28,7 @@ export default async function EngagementPage() {
         <div className="kpis rise">
           <div className="kpi"><span className="n">{e.services.length}</span><span className="l">Services</span><span className="s">across {lines.length} areas</span></div>
           <div className="kpi"><span className="n">{compact(e.monthly)}</span><span className="l">A month, ex VAT</span><span className="s">annual fees spread across the year</span></div>
-          <div className={"kpi " + (owed ? "warn" : "good")}><span className="n">{owed ? compact(owed) : "Nothing"}</span><span className="l">Owed to us</span><span className="s">{owed ? "not yet due" : "all paid"}</span></div>
+          <div className={"kpi " + (owed ? "warn" : "good")}><span className="n">{owed ? compact(owed) : "Nothing"}</span><span className="l">Owed to us</span><span className="s">{!owed ? "all paid" : e.invoices.some((i) => i.status === "overdue") ? "some overdue" : "not yet due"}</span></div>
           <div className="kpi"><span className="n">{avg ? avg.toFixed(1) : "–"}</span><span className="l">Your average score</span><span className="s">{ratings.length} rating{ratings.length === 1 ? "" : "s"}</span></div>
         </div>
 

@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { CurrentUser } from "../auth";
 import { ConnectorError } from "../connectors/http";
 import { liveMenu } from "../connectors/dishiq";
-import { orgSpec } from "../orgs";
+import { MissingSiteRef, orgSpec, productSiteId, siteFromProduct } from "../orgs";
 import { isLive } from "../portal/products";
 import { AS_AT } from "../portal/demo";
 import { buildMenu, engineer, type Menu } from "./menu-data";
@@ -20,11 +20,14 @@ export const getMenu = cache(async (user: CurrentUser, site: string | null): Pro
   if (!isLive("insights")) return demo;
   const asAt = new Date().toISOString();
   try {
-    const live = await liveMenu(spec.refs, only ? [only] : ids, "2026-11-02", "2026-11-29");
+    const to = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), from = new Date(Date.now() - 28 * 86_400_000).toISOString().slice(0, 10);
+    const live = await liveMenu(spec.refs, (only ? [only] : ids).map((id) => productSiteId(spec, id, "insights")), from, to);
     const e = engineer(live.dishes);
-    return { ...demo, ...e, discounts: live.discounts.filter((d) => ids.includes(d.siteId)), sales: 0, source: { product: "insights", live: true, asAt } };
+    // Discounts come back under Insights' site ids; keep only the ones that are ours and in scope.
+    const discounts = live.discounts.map((d) => ({ ...d, siteId: siteFromProduct(spec, "insights", d.siteId) ?? "" })).filter((d) => ids.includes(d.siteId));
+    return { ...demo, ...e, discounts, sales: 0, source: { product: "insights", live: true, asAt } };
   } catch (err) {
-    return { ...demo, dishes: [], discounts: [], source: { product: "insights", live: true, asAt, error: err instanceof ConnectorError ? err.message : "Could not be read." } };
+    return { ...demo, dishes: [], discounts: [], source: { product: "insights", live: true, asAt, error: err instanceof ConnectorError || err instanceof MissingSiteRef ? err.message : "Could not be read." } };
   }
 });
 

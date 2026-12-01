@@ -6,7 +6,7 @@ import { liveBills } from "../connectors/autoap";
 import { livePerformance } from "../connectors/insights";
 import { livePayroll } from "../connectors/teampay";
 import { liveBooks, liveTax } from "../connectors/signal";
-import { orgSpec, type OrgSpec } from "../orgs";
+import { MissingSiteRef, orgSpec, productSiteId, type OrgSpec } from "../orgs";
 import { store, type Actor } from "../store";
 import { buildDemo } from "./demo";
 import { isLive } from "./products";
@@ -39,7 +39,7 @@ async function area<T extends { source: Source }>(product: ProductKey, demo: T, 
   try {
     return { ...(await live()), source: { product, live: true, asAt } } as T;
   } catch (e) {
-    const why = e instanceof ConnectorError ? e.message : "Could not be read.";
+    const why = e instanceof ConnectorError || e instanceof MissingSiteRef ? e.message : "Could not be read.";
     return { ...empty, source: { product, live: true, asAt, error: why } } as T;
   }
 }
@@ -49,7 +49,7 @@ export async function loadPortal(spec: OrgSpec): Promise<Portal> {
   const r = spec.refs;
   const [performance, payroll, bills, books, tax] = await Promise.all([
     area("insights", d.performance, () => livePerformance(r, d.performance), { ...d.performance, trend: [], bySite: {}, sites: [], pl: [], commentary: [] }),
-    area("teampay", d.payroll, () => livePayroll(r, []), { runs: [], tronc: [], headcount: [], leaveRequests: [] }),
+    area("teampay", d.payroll, () => livePayroll(r, spec.sites.map((s) => productSiteId(spec, s.id, "teampay"))), { runs: [], tronc: [], headcount: [], leaveRequests: [] }),
     area("autoap", d.bills, () => liveBills(r), { items: [], nextPaymentRun: { date: "", bills: 0, total: 0 }, capturedThisWeek: 0, autoApproved: 0, medianHoursToApprove: 0, topSuppliers: [] }),
     area("signal", d.books, () => liveBooks(r, d.books), { ...d.books, cash: [], cashTrend: [], debtors: [], queries: [], close: { ...d.books.close, steps: [] } }),
     area("signal", d.tax, () => liveTax(r, d.tax), { ...d.tax, deadlines: [] }),
@@ -132,8 +132,6 @@ export function actionsFor(user: CurrentUser, p: Portal): Action[] {
     out.push({ id: "vat", product: "signal", title: "Sign the VAT return", detail: p.tax.vat.period, amount: p.tax.vat.boxes[4].value, due: p.tax.vat.due, href: "/tax", urgency: "soon" });
   if (user.caps.has("books.lock") && p.books.queries.length)
     out.push({ id: "queries", product: "signal", title: `Answer ${p.books.queries.length} question${p.books.queries.length === 1 ? "" : "s"} from your accountant`, detail: "So the November close is not held up", amount: null, due: "2026-12-01", href: "/books#queries", urgency: "soon" });
-  const waiting = p.threads.filter((t) => t.status === "waiting_on_you");
-  if (user.caps.has("requests") && waiting.length)
-    out.push({ id: "threads", product: "wsop", title: `Reply to ${waiting[0].messages[0].from}`, detail: waiting[0].subject, amount: null, due: null, href: "/requests", urgency: "later" });
+  // Threads waiting on you are raised by the messages feature, from the folded threads.
   return out;
 }

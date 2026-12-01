@@ -6,7 +6,10 @@ import "server-only";
 // Demonstration groups carry made-up refs; a real group's come from WSOP's client
 // record when it is connected (docs/integration.md).
 
-export interface SiteSpec { id: string; name: string; area: string; opened: string; base: number; gp: number; lab: number; covers: number }
+export type SiteProduct = "insights" | "teampay" | "autoap" | "signal";
+// refs: the site's own id in each product (WS Insights core_site id, TeamPay site, Autonomous
+// AP site, Signal site code). WS One's ids are its own and mean nothing to the products.
+export interface SiteSpec { id: string; name: string; area: string; opened: string; base: number; gp: number; lab: number; covers: number; refs?: Partial<Record<SiteProduct, string>> }
 
 export interface OrgRefs {
   wsopClientId?: string;
@@ -69,3 +72,16 @@ export const ORGS: OrgSpec[] = [
 ];
 
 export const orgSpec = (id: string) => ORGS.find((o) => o.id === id) ?? null;
+
+export class MissingSiteRef extends Error {}
+
+// A site's id in a product, for a live read. A site with none is a set-up gap to say out
+// loud (the area shows it), never a reason to send WS One's own id and read the wrong site.
+export function productSiteId(o: OrgSpec, siteId: string, product: SiteProduct): string {
+  const ref = o.sites.find((s) => s.id === siteId)?.refs?.[product];
+  if (!ref) throw new MissingSiteRef(`${o.sites.find((s) => s.id === siteId)?.name ?? siteId} has no ${product} site id in WS One yet.`);
+  return ref;
+}
+
+// The other way: which of our sites a product's site id is. Null for a site we do not know.
+export const siteFromProduct = (o: OrgSpec, product: SiteProduct, external: string) => o.sites.find((s) => s.refs?.[product] === String(external))?.id ?? null;

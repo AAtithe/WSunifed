@@ -11,14 +11,17 @@ export const metadata = { title: "Menu and margin" };
 
 const LABEL = { star: ["Done", "Star"], ploughhorse: ["Active", "Ploughhorse"], puzzle: ["Atrisk", "Puzzle"], dog: ["Offtrack", "Dog"] } as const;
 
-export default async function MenuPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
+export default async function MenuPage({ searchParams }: { searchParams: Promise<{ site?: string; course?: string }> }) {
   const user = await requireCap("menu");
-  const { site } = await searchParams;
+  const { site, course } = await searchParams;
   const [m, p] = await Promise.all([getMenu(user, site ?? null), getPortal(user)]);
   const units = m.dishes.reduce((a, d) => a + d.units, 0);
   const contribution = m.dishes.reduce((a, d) => a + d.contribution, 0);
   const net = m.dishes.reduce((a, d) => a + d.netPrice * d.units, 0);
   const advice = adviseMenu(m);
+  const lines = m.courses.find((c) => c.category === course) ?? m.courses.find((c) => c.category === "Mains") ?? m.courses[0];
+  const shown = m.dishes.filter((d) => d.category === lines.category);
+  const q = (extra: Record<string, string | undefined>) => "/menu?" + new URLSearchParams(Object.entries({ site: m.siteId ?? undefined, course: lines.category, ...extra }).filter(([, v]) => v) as [string, string][]).toString();
   const name = (id: string) => p.org.sites.find((s) => s.id === id)?.name ?? id;
   const disc = m.discounts.filter((d) => !m.siteId || d.siteId === m.siteId);
   const bySite = p.org.sites.filter((s) => !m.siteId || s.id === m.siteId).map((s) => {
@@ -43,13 +46,16 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           <div className="kpi warn"><span className="n">{money(disc.reduce((a, d) => a + d.amount, 0))}</span><span className="l">Discounts and voids</span></div>
         </div>
 
-        <Panel title="Where each dish sits" sub="Popularity against margin; the dashed lines are this menu's own averages" right={
+        <Panel title={`Where each dish sits: ${lines.category.toLowerCase()}`} sub="Each dish against its own course: the dashed lines are that course's average sales and cash margin a plate" right={
           <div className="seg" role="group" aria-label="Site">
-            {p.org.sites.length > 1 && <Link href="/menu" className={!m.siteId ? "on" : ""}>All</Link>}
-            {p.org.sites.map((s) => <Link key={s.id} href={`/menu?site=${s.id}`} className={m.siteId === s.id || p.org.sites.length === 1 ? "on" : ""}>{s.name}</Link>)}
+            {p.org.sites.length > 1 && <Link href={q({ site: undefined })} className={!m.siteId ? "on" : ""}>All</Link>}
+            {p.org.sites.map((s) => <Link key={s.id} href={q({ site: s.id })} className={m.siteId === s.id || p.org.sites.length === 1 ? "on" : ""}>{s.name}</Link>)}
           </div>}>
+          <div className="seg" role="group" aria-label="Course" style={{ marginBottom: 12 }}>
+            {m.courses.map((c) => <Link key={c.category} href={q({ course: c.category })} className={c.category === lines.category ? "on" : ""}>{c.category}</Link>)}
+          </div>
           <div className="home-grid">
-            <MenuChart points={m.dishes.map(({ id, name, units, marginEach, gpPct, quadrant }) => ({ id, name, units, marginEach, gpPct, quadrant }))} unitsLine={m.popularityLine * units} marginLine={m.marginLine} />
+            <MenuChart points={shown.map(({ id, name, units, marginEach, gpPct, quadrant }) => ({ id, name, units, marginEach, gpPct, quadrant }))} unitsLine={lines.popularityLine * lines.units} marginLine={lines.marginLine} />
             <div>
               <div className="dsec"><h4>Three things to do</h4></div>
               {advice.map((a, i) => (
@@ -62,12 +68,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </div>
         </Panel>
 
-        <Panel title="Every dish" sub="Ordered by the margin it made" pad={false}>
+        <Panel title="Every dish" sub="Ordered by the margin it made. Each group is against the dish's own course." pad={false}>
           <div className="tblwrap"><table>
             <thead><tr><th>Dish</th><th>Course</th><th className="n">Menu price</th><th className="n">Cost</th><th className="n">GP</th><th className="n">Sold</th><th className="n">Margin made</th><th>Group</th></tr></thead>
             <tbody>{m.dishes.map((d) => (
               <tr key={d.id} id={d.id}><td><b>{d.name}</b></td><td>{d.category}</td><td className="n">{money(d.price, { dp: 2 })}</td><td className="n">{money(d.cost, { dp: 2 })}</td>
-                <td className={"n " + (d.gpPct < 65 ? "var-bad" : "")}>{pct(d.gpPct)}</td><td className="n">{d.units.toLocaleString("en-GB")}</td><td className="n">{money(d.contribution)}</td>
+                <td className="n">{pct(d.gpPct)}</td><td className="n">{d.units.toLocaleString("en-GB")}</td><td className="n">{money(d.contribution)}</td>
                 <td><span className={"pill " + LABEL[d.quadrant][0]}>{LABEL[d.quadrant][1]}</span></td></tr>
             ))}</tbody>
           </table></div>
