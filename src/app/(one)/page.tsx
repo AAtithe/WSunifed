@@ -21,7 +21,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const acts = [...actionsFor(user, p), ...(await featureActions(user, p))].sort((a, b) => order[a.urgency] - order[b.urgency] || (a.due ?? "9").localeCompare(b.due ?? "9"));
   const perf = p.performance;
   const t = perf.trend;
-  const last = t[t.length - 1], prev = t[t.length - 2];
+  const hasTrend = t.length >= 2;
+  const last = t[t.length - 1] ?? { weekEnding: "", sales: 0, budget: 0, lastYear: 0 }, prev = t[t.length - 2] ?? last;
   const s = perf.sites;
   const sum = (k: "sales" | "covers") => s.reduce((a, x) => a + x[k], 0);
   const wavg = (k: "gpPct" | "labourPct" | "primeCostPct") => s.reduce((a, x) => a + x[k] * x.sales, 0) / Math.max(1, sum("sales"));
@@ -42,7 +43,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="hero-in">
           <div className="eyebrow">{day(TODAY)} {date(TODAY)}</div>
           <h1>Good morning, {first}.</h1>
-          {user.caps.has("performance") ? (
+          {user.caps.has("performance") && hasTrend ? (
             <p className="lede">
               Last week {user.sites ? p.org.sites.map((x) => x.name).join(" and ") : p.org.name} took <b>{money(last.sales)}</b>, {Math.abs(vsBudget).toFixed(1)}% {vsBudget >= 0 ? "ahead of" : "behind"} budget
               {s.length > 1 ? `, with ${ahead} of ${s.length} sites on or above plan` : ""}.{" "}
@@ -57,7 +58,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       <div className="wrap one">
         {closed && <div className="note warn">That area is not part of your role. Your owner can widen access in People and access.</div>}
 
-        {user.caps.has("performance") && (
+        {perf.source.error && <div className="note bad">WS Insights is connected but could not be read: {perf.source.error} Performance figures are hidden until it answers.</div>}
+        {user.caps.has("performance") && hasTrend && (
           <div className="tiles">
             <Tile label="Sales last week" value={compact(last.sales)} spark={t.map((w) => w.sales)} d={delta(last.sales, prev.sales)} words="on the week before" />
             <Tile label="Gross profit" value={pct(wavg("gpPct"))} d={wavg("gpPct") - GP_BUDGET} words={`points on the ${pct(GP_BUDGET)} budget`} points />
@@ -95,7 +97,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
               )}
             </Panel>
 
-            {user.caps.has("performance") && (
+            {user.caps.has("performance") && hasTrend && (
               <Panel title="Weekly sales" sub={`Twelve weeks to ${date(perf.weekEnding)}${user.sites ? "" : ", all sites"}`} right={<From source={perf.source} />}>
                 <LineChart labels={labels} series={[
                   { key: "a", label: "Sales", values: t.map((w) => w.sales), cls: "s0" },
