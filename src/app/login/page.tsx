@@ -55,11 +55,11 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
 
           {isDemo() && (
             <div className="demo-people">
-              <div className="h">Try it as someone at Harbour & Vine</div>
+              <div className="h">Try it as someone at a demonstration group</div>
               {demoPeople().map((p) => (
                 <form key={p.email} action={demoSignIn}>
                   <input type="hidden" name="email" value={p.email} />
-                  <button className="who"><span className="av">{initials(p.name)}</span><span><b>{p.name}</b><span>{ROLE_LABEL[p.role]}{p.sites ? ", Shoreditch only" : ""}</span></span></button>
+                  <button className="who"><span className="av">{initials(p.name)}</span><span><b>{p.name}</b><span>{ROLE_LABEL[p.memberships[0].role]}{p.memberships[0].sites ? ", Shoreditch only" : ""}{p.memberships.length > 1 ? `, and ${p.memberships.length - 1} other group` : ""}</span></span></button>
                 </form>
               ))}
             </div>

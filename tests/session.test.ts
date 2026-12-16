@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seal, spend, unseal } from "@/server/session";
+import { seal, unseal } from "@/server/session";
 
 describe("signed tokens", () => {
   it("reads back what it sealed", () => {
@@ -10,9 +10,5 @@ describe("signed tokens", () => {
     const forged = Buffer.from(JSON.stringify({ email: "ceo@harbourvine.example" })).toString("base64url") + "." + mac;
     expect(unseal(forged)).toBeNull();
     expect(unseal("nonsense")).toBeNull();
-  });
-  it("spends a reference once", () => {
-    expect(spend("r1", Date.now() + 1000)).toBe(true);
-    expect(spend("r1", Date.now() + 1000)).toBe(false);
   });
 });

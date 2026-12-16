@@ -8,9 +8,10 @@ const { capsFor, findPerson } = await import("@/server/directory");
 const { getPortal, actionsFor } = await import("@/server/portal");
 const { createLoginLink, consumeLoginLink } = await import("@/server/auth");
 
-const userFor = (email: string) => {
+const userFor = (email: string, orgId?: string) => {
   const p = findPerson(email)!;
-  return { email: p.email, name: p.name, side: "CLIENT" as const, role: p.role, orgId: p.orgId, sites: p.sites ?? null, caps: capsFor(p.role) };
+  const m = p.memberships.find((x) => x.orgId === (orgId ?? x.orgId))!;
+  return { email: p.email, name: p.name, side: "CLIENT" as const, role: m.role, orgId: m.orgId, orgs: [], sites: m.sites ?? null, caps: capsFor(m.role), mfaVerified: false };
 };
 
 describe("the client data boundary", () => {
@@ -41,15 +42,29 @@ describe("the client data boundary", () => {
   });
 });
 
-describe("sign-in links", () => {
-  it("are made only for people in the directory and work once", () => {
-    expect(createLoginLink("stranger@example.com")).toBeNull();
-    const t = createLoginLink("fd@harbourvine.example", "/bills")!;
-    expect(consumeLoginLink(t)).toEqual({ email: "fd@harbourvine.example", next: "/bills" });
-    expect(consumeLoginLink(t)).toBeNull();
+describe("groups", () => {
+  it("gives each group its own sites and figures", async () => {
+    const a = await getPortal(userFor("ceo@harbourvine.example", "hvg"));
+    const b = await getPortal(userFor("ceo@harbourvine.example", "nti"));
+    expect(a.org.name).toBe("Harbour & Vine Group");
+    expect(b.org.name).toBe("Northgate Inns");
+    expect(b.org.sites.length).toBe(5);
+    expect(b.bills.items.every((x) => b.org.sites.some((s) => s.id === x.siteId))).toBe(true);
   });
-  it("never carry an outside address as the next page", () => {
-    const t = createLoginLink("fd@harbourvine.example", "//evil.example")!;
-    expect(consumeLoginLink(t)?.next).toBeNull();
+  it("gives the same person a different role in each group", async () => {
+    expect(actionsFor(userFor("ceo@harbourvine.example", "nti"), await getPortal(userFor("ceo@harbourvine.example", "nti")))).toEqual([]);
+  });
+});
+
+describe("sign-in links", () => {
+  it("are made only for people in the directory and work once", async () => {
+    expect(await createLoginLink("stranger@example.com")).toBeNull();
+    const t = (await createLoginLink("fd@harbourvine.example", "/bills"))!;
+    expect(await consumeLoginLink(t)).toEqual({ email: "fd@harbourvine.example", next: "/bills" });
+    expect(await consumeLoginLink(t)).toBeNull();
+  });
+  it("never carry an outside address as the next page", async () => {
+    const t = (await createLoginLink("fd@harbourvine.example", "//evil.example"))!;
+    expect((await consumeLoginLink(t))?.next).toBeNull();
   });
 });

@@ -3,23 +3,28 @@ import { Lines, From, Panel, More, Icon } from "@/components/Bits";
 import { LineChart, Spark } from "@/components/Charts";
 import { requireUser } from "@/server/auth";
 import { actionsFor, getPortal } from "@/server/portal";
+import { featureActions } from "@/server/features/registry";
 import { compact, date, dayNum, delta, dueWords, money, monthShort, pct, signed, TODAY, daysUntil, day } from "@/lib/format";
 
 export const metadata = { title: "Today" };
 
 // The group's budgeted margin and labour targets for the year (WS Insights budget).
 const GP_BUDGET = 71.0;
+// The most urgent few are shown; the rest fold away, so the list stays one you can act on.
+const SHOW = 6;
 
-const ICON = { teampay: "pay", autoap: "bills", signal: "books", insights: "chart", wsop: "chat" } as const;
+const ICON: Record<string, string> = { teampay: "pay", autoap: "bills", signal: "books", insights: "chart", wsop: "chat" };
 
 export default async function Today({ searchParams }: { searchParams: Promise<{ closed?: string }> }) {
   const user = await requireUser();
   const p = await getPortal(user);
   const { closed } = await searchParams;
-  const acts = actionsFor(user, p);
+  const order = { now: 0, soon: 1, later: 2 } as const;
+  const acts = [...actionsFor(user, p), ...(await featureActions(user, p))].sort((a, b) => order[a.urgency] - order[b.urgency] || (a.due ?? "9").localeCompare(b.due ?? "9"));
   const perf = p.performance;
   const t = perf.trend;
-  const last = t[t.length - 1], prev = t[t.length - 2];
+  const hasTrend = t.length >= 2;
+  const last = t[t.length - 1] ?? { weekEnding: "", sales: 0, budget: 0, lastYear: 0 }, prev = t[t.length - 2] ?? last;
   const s = perf.sites;
   const sum = (k: "sales" | "covers") => s.reduce((a, x) => a + x[k], 0);
   const wavg = (k: "gpPct" | "labourPct" | "primeCostPct") => s.reduce((a, x) => a + x[k] * x.sales, 0) / Math.max(1, sum("sales"));
@@ -40,7 +45,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="hero-in">
           <div className="eyebrow">{day(TODAY)} {date(TODAY)}</div>
           <h1>Good morning, {first}.</h1>
-          {user.caps.has("performance") ? (
+          {user.caps.has("performance") && hasTrend ? (
             <p className="lede">
               Last week {user.sites ? p.org.sites.map((x) => x.name).join(" and ") : p.org.name} took <b>{money(last.sales)}</b>, {Math.abs(vsBudget).toFixed(1)}% {vsBudget >= 0 ? "ahead of" : "behind"} budget
               {s.length > 1 ? `, with ${ahead} of ${s.length} sites on or above plan` : ""}.{" "}
@@ -55,7 +60,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       <div className="wrap one">
         {closed && <div className="note warn">That area is not part of your role. Your owner can widen access in People and access.</div>}
 
-        {user.caps.has("performance") && (
+        {perf.source.error && <div className="note bad">WS Insights is connected but could not be read: {perf.source.error} Performance figures are hidden until it answers.</div>}
+        {user.caps.has("performance") && hasTrend && (
           <div className="tiles">
             <Tile label="Sales last week" value={compact(last.sales)} spark={t.map((w) => w.sales)} d={delta(last.sales, prev.sales)} words="on the week before" />
             <Tile label="Gross profit" value={pct(wavg("gpPct"))} d={wavg("gpPct") - GP_BUDGET} words={`points on the ${pct(GP_BUDGET)} budget`} points />
@@ -74,7 +80,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
               right={acts.length ? <span className="pill Atrisk">{acts.length} waiting</span> : <span className="pill Done">All clear</span>}>
               {acts.length ? (
                 <ul className="acts">
-                  {acts.map((a) => (
+                  {acts.slice(0, SHOW).map((a) => (
                     <li key={a.id}>
                       <Link href={a.href} className={"act " + a.urgency}>
                         <span className="ic"><Icon name={ICON[a.product]} /></span>
@@ -87,13 +93,32 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                       </Link>
                     </li>
                   ))}
+                  {acts.length > SHOW && (
+                    <li>
+                      <details className="more-acts">
+                        <summary>{acts.length - SHOW} more, less urgent</summary>
+                        <ul className="acts">
+                          {acts.slice(SHOW).map((a) => (
+                            <li key={a.id}>
+                              <Link href={a.href} className={"act " + a.urgency}>
+                                <span className="ic"><Icon name={ICON[a.product]} /></span>
+                                <span style={{ minWidth: 0 }}><div className="t">{a.title}</div><div className="s">{a.detail}</div></span>
+                                <span className="r"><div className="amt">{a.amount !== null ? money(a.amount) : ""}</div><div className="due">{dueWords(a.due, TODAY)}</div></span>
+                                <span className="go" aria-hidden="true">›</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  )}
                 </ul>
               ) : (
                 <div className="allclear"><b>Nothing is waiting on you.</b>We will tell you here the moment something is.</div>
               )}
             </Panel>
 
-            {user.caps.has("performance") && (
+            {user.caps.has("performance") && hasTrend && (
               <Panel title="Weekly sales" sub={`Twelve weeks to ${date(perf.weekEnding)}${user.sites ? "" : ", all sites"}`} right={<From source={perf.source} />}>
                 <LineChart labels={labels} series={[
                   { key: "a", label: "Sales", values: t.map((w) => w.sales), cls: "s0" },

@@ -20,8 +20,8 @@ function niceMax(v: number) {
 
 export interface Series { key: string; label: string; values: number[]; cls: "s0" | "s1" | "s2" | "s3" | "ghost" }
 
-export function LineChart({ labels, series, height = 240, fmt = "gbp", area = true }: {
-  labels: string[]; series: Series[]; height?: number; fmt?: FormatName; area?: boolean;
+export function LineChart({ labels, series, height = 240, fmt = "gbp", area = true, tipPrefix = "Week ending " }: {
+  labels: string[]; series: Series[]; height?: number; fmt?: FormatName; area?: boolean; tipPrefix?: string;
 }) {
   const format = FORMATS[fmt];
   const W = 760, H = height, L = 52, R = 16, T = 12, B = 26;
@@ -77,7 +77,7 @@ export function LineChart({ labels, series, height = 240, fmt = "gbp", area = tr
       </svg>
       {hover !== null && (
         <div className="tip" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(Math.min(...series.map((s) => y(s.values[hover]))) / H) * 100}%` }}>
-          <div className="h">Week ending {labels[hover]}</div>
+          <div className="h">{tipPrefix}{labels[hover]}</div>
           {series.map((s) => (
             <div className="row" key={s.key}>
               <span><i style={{ background: s.cls === "ghost" ? "var(--wsblue)" : `var(--ch${s.cls.slice(1)})` }} />{s.label}</span>

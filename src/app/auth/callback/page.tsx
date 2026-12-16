@@ -8,7 +8,7 @@ export const metadata = { title: "Sign in" };
 // the link cannot spend it (the deal room's rule).
 async function complete(form: FormData) {
   "use server";
-  const r = consumeLoginLink(String(form.get("token") ?? ""));
+  const r = await consumeLoginLink(String(form.get("token") ?? ""));
   if (!r) redirect("/login?error=" + encodeURIComponent("That link has expired or has been used. Ask for a new one."));
   await startClientSession(r.email);
   redirect(safeNext(r.next));

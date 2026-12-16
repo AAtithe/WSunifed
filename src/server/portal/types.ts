@@ -8,6 +8,7 @@ export interface Source {
   product: ProductKey;
   live: boolean; // false: demonstration figures, labelled as such on screen
   asAt: string; // ISO time of the figures
+  error?: string; // a live product that failed: the screen says so and shows nothing invented
 }
 
 export interface Site { id: string; name: string; area: string; opened: string }
@@ -47,6 +48,7 @@ export interface PayRun {
   status: PayRunStatus; employees: number;
   gross: number; tax: number; ni: number; pension: number; net: number; employerCost: number;
   changes: { label: string; detail: string }[];
+  approvalRequestId?: string; // TeamPay's approval request, needed to approve from WS One
 }
 
 export interface Tronc {

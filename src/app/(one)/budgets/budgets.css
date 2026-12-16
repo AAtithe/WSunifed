@@ -1,0 +1,10 @@
+/* Budgets and forecasts: the forecast key in the legend, and the scenario cards. */
+.legend i.fc{background:repeating-linear-gradient(90deg,var(--ch0) 0 6px,transparent 6px 9px)}
+.scen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.scen a{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:#fff;transition:border-color .12s,box-shadow .12s}
+.scen a:hover{border-color:var(--wsblue);box-shadow:var(--shadow)}
+.scen a.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.scen .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.scen .v{font-size:22px;font-weight:700;color:var(--navy);margin-top:4px;font-variant-numeric:tabular-nums}
+.scen .s{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
+@media(max-width:800px){.scen{grid-template-columns:1fr}}

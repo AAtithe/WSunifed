@@ -15,7 +15,7 @@ export async function requestLink(_: LinkState, form: FormData): Promise<LinkSta
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That does not look like an email address." };
   if (isFirmEmail(email) && process.env.WSOP_SSO_KEYS) return { error: "Williams, Stanley & Co staff sign in with WSOP, below." };
 
-  const token = createLoginLink(email, next);
+  const token = await createLoginLink(email, next);
   const h = await headers();
   const base = process.env.APP_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   const link = token ? `${base}/auth/callback?token=${encodeURIComponent(token)}` : null;
@@ -41,7 +41,7 @@ export async function requestLink(_: LinkState, form: FormData): Promise<LinkSta
 export async function demoSignIn(form: FormData) {
   if (!isDemo()) redirect("/login");
   const email = String(form.get("email") ?? "");
-  if (!email.endsWith("@harbourvine.example") || !findPerson(email)) redirect("/login");
-  await startClientSession(email);
+  if (!email.endsWith(".example") || !findPerson(email)) redirect("/login");
+  await startClientSession(email, "demo");
   redirect("/");
 }

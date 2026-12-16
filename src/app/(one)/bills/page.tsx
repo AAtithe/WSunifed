@@ -4,6 +4,9 @@ import { BarChart } from "@/components/Charts";
 import { requireCap } from "@/server/auth";
 import { getPortal } from "@/server/portal";
 import { compact, date, day, money } from "@/lib/format";
+import { forwardingAddress, recentUploads, supplierLinks } from "@/server/features/intake";
+import { Copy, Upload } from "../year-end/Upload";
+import "../year-end/year-end.css";
 
 export const metadata = { title: "Bills" };
 
@@ -17,6 +20,10 @@ export default async function Bills() {
   const pending = b.items.filter((x) => x.status === "pending");
   const decided = b.items.filter((x) => x.status !== "pending");
   const site = (id: string) => p.org.sites.find((s) => s.id === id)?.name ?? id;
+  const upload = user.caps.has("bills.upload") && user.side === "CLIENT";
+  const [uploads, links] = upload ? await Promise.all([recentUploads(user.orgId), supplierLinks(user, p)]) : [[], []];
+  const address = forwardingAddress(user.orgId);
+  const UP = { queued: ["Unscheduled", "Queued to be read"], sent: ["Active", "With Autonomous AP"], failed: ["Offtrack", "Not taken, your accountant is told"], read: ["Done", "Read"] } as const;
 
   return (
     <>
@@ -29,6 +36,34 @@ export default async function Bills() {
           <div className="kpi"><span className="n">{b.medianHoursToApprove}h</span><span className="l">Median time to approve</span></div>
           <div className="kpi"><span className="n">{date(b.nextPaymentRun.date, false)}</span><span className="l">Next payment run</span><span className="s">{b.nextPaymentRun.bills} bills, {compact(b.nextPaymentRun.total)}</span></div>
         </div>
+
+        {upload && (
+          <Panel title="Send us a bill" sub="Upload it, email it, or give the supplier their own link. Every route ends in the same place: read, coded and checked, then here for approval." id="intake">
+            <div className="two" style={{ gap: 20 }}>
+              <Upload action="/bills/upload" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic" label="Choose a file" />
+              <div>
+                <div className="dsec"><h4>Email bills to</h4></div>
+                <div className="copyrow"><code>{address}</code><Copy text={address} /></div>
+                <p className="cap" style={{ marginTop: 6 }}>Forward from any inbox, or ask suppliers to send here directly. Several bills in one email are fine.</p>
+                {links.length > 0 && (
+                  <details style={{ marginTop: 10 }}>
+                    <summary className="linkbtn" style={{ textDecoration: "none", fontWeight: 600 }}>Supplier upload links ({links.length})</summary>
+                    <table style={{ marginTop: 8 }}><tbody>{links.map((l) => (
+                      <tr key={l.supplier}><td>{l.supplier}</td><td style={{ textAlign: "right" }}><Copy text={l.url} label="Copy link" /></td></tr>
+                    ))}</tbody></table>
+                    {!links[0].live && <p className="cap" style={{ marginTop: 6 }}>Demonstration links. Autonomous AP issues the real ones once it is connected.</p>}
+                  </details>
+                )}
+              </div>
+            </div>
+            {uploads.length > 0 && (
+              <table style={{ marginTop: 14 }}>
+                <thead><tr><th>Sent in</th><th>When</th><th className="n">Size</th><th>Status</th></tr></thead>
+                <tbody>{uploads.map((u) => <tr key={u.id}><td>{u.name}</td><td>{date(u.at)} {u.at.slice(11, 16)}</td><td className="n">{Math.max(1, Math.round(u.size / 1024))} KB</td><td><span className={"pill " + UP[u.state][0]}>{UP[u.state][1]}</span></td></tr>)}</tbody>
+              </table>
+            )}
+          </Panel>
+        )}
 
         <Panel title="Waiting for your approval" sub="Checked for duplicates, price changes and bank detail changes before they reach you" right={<From source={b.source} />} pad={false}>
           {pending.length ? (

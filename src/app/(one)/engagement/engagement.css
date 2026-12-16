@@ -1,0 +1,9 @@
+/* Your engagement: the score buttons and the service list. */
+.stars{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stars button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;color:var(--navy);cursor:pointer;transition:background .12s,border-color .12s}
+.stars button:hover{border-color:var(--wsblue)}
+.stars button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.svc-inc{margin:4px 0 0;padding-left:16px;color:var(--muted);font-size:12px;line-height:1.5}
+.score{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:12.5px}
+.score.low{background:var(--coralDark)}
+.changes{margin:8px 0 0;padding-left:18px;line-height:1.6}

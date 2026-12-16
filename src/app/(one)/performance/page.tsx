@@ -16,6 +16,12 @@ export default async function Performance({ searchParams }: { searchParams: Prom
   const series = chosen ? perf.bySite[chosen] : perf.trend;
   const labels = series.map((w) => `${dayNum(w.weekEnding)} ${monthShort(w.weekEnding)}`);
   const name = (id: string) => p.org.sites.find((s) => s.id === id)?.name ?? id;
+  if (perf.source.error || series.length < 2) return (
+    <>
+      <PageHead title="Performance" sub="The weekly flash, from WS Insights"><OpenIn product="insights" path="/finance-pack/weekly" /></PageHead>
+      <div className="wrap one"><div className="note bad">{perf.source.error ? `WS Insights is connected but could not be read: ${perf.source.error}` : "WS Insights has not sent this week's figures yet."} Nothing is shown rather than a guess.</div></div>
+    </>
+  );
   const tot = perf.sites.reduce((a, s) => ({ sales: a.sales + s.sales, budget: a.budget + s.budget, ly: a.ly + s.lastYear, covers: a.covers + s.covers }), { sales: 0, budget: 0, ly: 0, covers: 0 });
   const w = (k: "gpPct" | "labourPct" | "primeCostPct") => perf.sites.reduce((a, s) => a + s[k] * s.sales, 0) / tot.sales;
 
